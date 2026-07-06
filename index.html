@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>verify.ng – Bulk Nigerian Account Verification</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <style>
+        /* All styles – keep the same as previous version */
+        * { margin:0; padding:0; box-sizing:border-box; }
+        :root { --green:#008751; --green-light:#00a86b; --green-dark:#006644; --white:#ffffff; --gray-50:#f8fafc; --gray-100:#f1f5f9; --gray-200:#e2e8f0; --gray-300:#cbd5e1; --gray-400:#94a3b8; --gray-500:#64748b; --gray-600:#475569; --gray-700:#334155; --gray-800:#1e293b; --gray-900:#0f172a; --red:#ef4444; --red-bg:#fef2f2; --green-bg:#f0fdf4; --yellow-bg:#fffbeb; --blue-bg:#eff6ff; --shadow:0 1px 3px rgba(0,0,0,0.06); --shadow-lg:0 10px 25px rgba(0,0,0,0.08); --radius:12px; --radius-sm:8px; --font:'Segoe UI',system-ui,sans-serif; }
+        body { font-family:var(--font); background:var(--gray-50); color:var(--gray-800); min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:24px 16px 40px; }
+        .app-wrapper { max-width:1200px; width:100%; }
+        .header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; padding:20px 0 12px; border-bottom:2px solid var(--gray-200); margin-bottom:28px; }
+        .brand { display:flex; align-items:center; gap:12px; }
+        .brand-icon { width:44px; height:44px; background:var(--green); border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:20px; flex-shrink:0; }
+        .brand h1 { font-size:28px; font-weight:700; color:var(--gray-900); letter-spacing:-0.5px; }
+        .brand h1 span { color:var(--green); }
+        .brand .tagline { font-size:14px; color:var(--gray-500); display:block; margin-top:-2px; }
+        .header-badge { display:flex; align-items:center; gap:8px; background:var(--green-bg); color:var(--green-dark); padding:8px 16px; border-radius:100px; font-size:13px; font-weight:600; border:1px solid #bbf7d0; }
+        .header-badge .dot { width:8px; height:8px; background:var(--green); border-radius:50%; display:inline-block; animation:pulse-dot 1.8s infinite; }
+        @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.5;transform:scale(0.8);} }
+        .card { background:var(--white); border-radius:var(--radius); box-shadow:var(--shadow); border:1px solid var(--gray-200); padding:24px 28px; margin-bottom:24px; transition:box-shadow var(--transition); }
+        .card:hover { box-shadow:var(--shadow-lg); }
+        .card-title { font-size:16px; font-weight:600; color:var(--gray-700); margin-bottom:16px; display:flex; align-items:center; gap:10px; }
+        .card-title .count-badge { background:var(--gray-100); color:var(--gray-600); font-size:12px; font-weight:500; padding:2px 10px; border-radius:100px; margin-left:auto; }
+        .upload-zone { border:2px dashed var(--gray-300); border-radius:var(--radius-sm); padding:40px 24px; text-align:center; cursor:pointer; transition:border-color var(--transition), background var(--transition); background:var(--gray-50); position:relative; }
+        .upload-zone:hover { border-color:var(--green); background:#f0fdf4; }
+        .upload-zone.dragover { border-color:var(--green); background:#f0fdf4; box-shadow:0 0 0 4px rgba(0,135,81,0.12); }
+        .upload-zone .icon { font-size:48px; margin-bottom:8px; display:block; }
+        .upload-zone p { color:var(--gray-500); font-size:15px; }
+        .upload-zone p strong { color:var(--green); font-weight:600; }
+        .upload-zone .sub { font-size:13px; color:var(--gray-400); margin-top:4px; }
+        .upload-zone input[type="file"] { position:absolute; inset:0; opacity:0; cursor:pointer; }
+        .file-info { display:flex; align-items:center; gap:12px; background:var(--gray-50); padding:12px 16px; border-radius:var(--radius-sm); margin-top:16px; border:1px solid var(--gray-200); }
+        .file-info .name { font-weight:500; font-size:14px; flex:1; word-break:break-all; }
+        .file-info .size { font-size:13px; color:var(--gray-400); }
+        .file-info .remove-btn { background:none; border:none; color:var(--gray-400); cursor:pointer; font-size:18px; padding:0 4px; transition:color var(--transition); }
+        .file-info .remove-btn:hover { color:var(--red); }
+        .table-wrap { overflow-x:auto; border-radius:var(--radius-sm); border:1px solid var(--gray-200); max-height:320px; overflow-y:auto; }
+        table { width:100%; border-collapse:collapse; font-size:14px; }
+        thead { background:var(--gray-50); }
+        th { padding:12px 14px; text-align:left; font-weight:600; color:var(--gray-600); font-size:12px; text-transform:uppercase; letter-spacing:0.3px; border-bottom:1px solid var(--gray-200); white-space:nowrap; }
+        td { padding:10px 14px; border-bottom:1px solid var(--gray-100); color:var(--gray-700); vertical-align:middle; }
+        tr:last-child td { border-bottom:none; }
+        tr:hover td { background:var(--gray-50); }
+        .status-badge { display:inline-flex; align-items:center; gap:5px; padding:3px 12px; border-radius:100px; font-size:12px; font-weight:500; white-space:nowrap; }
+        .status-badge.pending { background:var(--gray-100); color:var(--gray-500); }
+        .status-badge.verified { background:var(--green-bg); color:var(--green-dark); }
+        .status-badge.failed { background:var(--red-bg); color:var(--red); }
+        .status-badge.processing { background:var(--blue-bg); color:#2563eb; animation:pulse-text 0.8s infinite; }
+        @keyframes pulse-text { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+        .account-name { font-weight:500; color:var(--gray-800); }
+        .account-number { font-family:'Courier New',monospace; font-size:13px; letter-spacing:0.5px; background:var(--gray-100); padding:2px 8px; border-radius:4px; display:inline-block; }
+        .bank-code { font-family:'Courier New',monospace; font-size:12px; color:var(--gray-500); }
+        .progress-wrap { margin-top:12px; }
+        .progress-bar { width:100%; height:8px; background:var(--gray-200); border-radius:100px; overflow:hidden; }
+        .progress-bar .fill { height:100%; background:linear-gradient(90deg,var(--green-light),var(--green)); border-radius:100px; width:0%; transition:width 0.3s ease; }
+        .progress-stats { display:flex; justify-content:space-between; font-size:13px; color:var(--gray-500); margin-top:6px; }
+        .progress-stats .counts { display:flex; gap:16px; }
+        .progress-stats .counts span { display:inline-flex; align-items:center; gap:4px; }
+        .progress-stats .counts .num { font-weight:600; color:var(--gray-700); }
+        .btn { display:inline-flex; align-items:center; gap:8px; padding:10px 22px; border-radius:var(--radius-sm); font-weight:600; font-size:14px; border:none; cursor:pointer; transition:all var(--transition); text-decoration:none; font-family:var(--font); }
+        .btn-primary { background:var(--green); color:white; }
+        .btn-primary:hover { background:var(--green-dark); transform:translateY(-1px); box-shadow:0 4px 12px rgba(0,135,81,0.3); }
+        .btn-primary:disabled { opacity:0.5; cursor:not-allowed; transform:none; box-shadow:none; }
+        .btn-outline { background:transparent; color:var(--gray-600); border:1px solid var(--gray-300); }
+        .btn-outline:hover { background:var(--gray-50); border-color:var(--gray-400); }
+        .btn-outline-danger { background:transparent; color:var(--red); border:1px solid #fca5a5; }
+        .btn-outline-danger:hover { background:var(--red-bg); }
+        .btn-success { background:#16a34a; color:white; }
+        .btn-success:hover { background:#15803d; transform:translateY(-1px); box-shadow:0 4px 12px rgba(22,163,74,0.3); }
+        .btn-sm { padding:6px 14px; font-size:12px; }
+        .btn-group { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+        .btn-group .btn { flex:1 1 auto; min-width:120px; justify-content:center; }
+        .stats-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px,1fr)); gap:12px; margin-bottom:16px; }
+        .stat-item { background:var(--gray-50); padding:12px 16px; border-radius:var(--radius-sm); border:1px solid var(--gray-200); text-align:center; }
+        .stat-item .number { font-size:24px; font-weight:700; color:var(--gray-900); }
+        .stat-item .label { font-size:12px; color:var(--gray-500); text-transform:uppercase; letter-spacing:0.3px; }
+        .stat-item.green .number { color:var(--green); }
+        .stat-item.red .number { color:var(--red); }
+        .stat-item.blue .number { color:#2563eb; }
+        .empty-state { text-align:center; padding:40px 20px; color:var(--gray-400); }
+        .empty-state .icon { font-size:56px; margin-bottom:12px; display:block; }
+        .footer { margin-top:32px; padding-top:20px; border-top:1px solid var(--gray-200); text-align:center; font-size:13px; color:var(--gray-400); }
+        .footer a { color:var(--green); text-decoration:none; }
+        .toast { position:fixed; bottom:24px; right:24px; background:var(--gray-900); color:white; padding:14px 24px; border-radius:var(--radius-sm); font-size:14px; font-weight:500; box-shadow:var(--shadow-lg); transform:translateY(80px); opacity:0; transition:all 0.4s ease; z-index:999; max-width:400px; }
+        .toast.show { transform:translateY(0); opacity:1; }
+        .toast.success { background:var(--green-dark); }
+        .toast.error { background:#b91c1c; }
+        @media (max-width:640px) { body{padding:12px 8px 24px;} .card{padding:16px;} .header{flex-direction:column;align-items:flex-start;} .brand h1{font-size:22px;} .upload-zone{padding:24px 16px;} .upload-zone .icon{font-size:36px;} .btn-group .btn{flex:1 1 100%;} .stats-grid{grid-template-columns:repeat(2,1fr);} th,td{padding:8px 10px;font-size:13px;} }
+    </style>
+</head>
+<body>
+<div class="app-wrapper">
+    <header class="header">
+        <div class="brand">
+            <div class="brand-icon">✓</div>
+            <div><h1>verify<span>.ng</span></h1><span class="tagline">Nigerian Bank Account Verification</span></div>
+        </div>
+        <div class="header-badge"><span class="dot"></span><span>Bulk Verify · Up to 500 accounts</span></div>
+    </header>
+
+    <section class="card" id="uploadCard">
+        <div class="card-title">📄 Upload Account List <span class="count-badge">Excel · CSV</span></div>
+        <div class="upload-zone" id="dropZone">
+            <span class="icon">📤</span>
+            <p><strong>Drop your Excel file here</strong> or click to browse</p>
+            <p class="sub">Accepts .xlsx, .xls, .csv · Columns: <strong>Name, Account Number, Bank Code</strong></p>
+            <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" />
+        </div>
+        <div id="fileInfo" class="file-info" style="display:none;">
+            <span>📎</span>
+            <span class="name" id="fileName">file.xlsx</span>
+            <span class="size" id="fileSize">0 KB</span>
+            <button class="remove-btn" id="removeFile" title="Remove file">✕</button>
+        </div>
+    </section>
+
+    <section class="card" id="dataCard" style="display:none;">
+        <div class="card-title">📋 Uploaded Records <span class="count-badge" id="recordCount">0 records</span></div>
+        <div class="table-wrap" style="max-height:320px;overflow-y:auto;">
+            <table>
+                <thead><tr><th>#</th><th>Name</th><th>Account Number</th><th>Bank Code</th><th>Status</th><th>Verified Name</th></tr></thead>
+                <tbody id="dataBody"></tbody>
+            </table>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-primary" id="verifyBtn">🚀 Verify All</button>
+            <button class="btn btn-success" id="exportBtn" disabled>📥 Export Results</button>
+            <button class="btn btn-outline-danger" id="clearBtn">🗑 Clear All</button>
+        </div>
+        <div class="progress-wrap" id="progressWrap" style="display:none;">
+            <div class="progress-bar"><div class="fill" id="progressFill"></div></div>
+            <div class="progress-stats">
+                <span id="progressLabel">Ready</span>
+                <div class="counts">
+                    <span>✅ <span class="num" id="countVerified">0</span></span>
+                    <span>❌ <span class="num" id="countFailed">0</span></span>
+                    <span>⏳ <span class="num" id="countPending">0</span></span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card" id="summaryCard" style="display:none;">
+        <div class="card-title">📊 Verification Summary <span class="count-badge" id="summaryTime">—</span></div>
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-item blue"><div class="number" id="statTotal">0</div><div class="label">Total</div></div>
+            <div class="stat-item green"><div class="number" id="statVerified">0</div><div class="label">Verified</div></div>
+            <div class="stat-item red"><div class="number" id="statFailed">0</div><div class="label">Failed</div></div>
+            <div class="stat-item"><div class="number" id="statRate">0%</div><div class="label">Success Rate</div></div>
+        </div>
+        <div style="font-size:13px;color:var(--gray-400);text-align:center;">💡 Verified accounts show the returned account name. Mismatches highlight discrepancies.</div>
+    </section>
+
+    <footer class="footer"><p>verify.ng · Built for bulk Nigerian account verification · 🇳🇬</p></footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+    const BACKEND_URL = 'https://verify-ng-backend.onrender.com'; // <-- CHANGE THIS
+
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const removeFile = document.getElementById('removeFile');
+    const dataCard = document.getElementById('dataCard');
+    const dataBody = document.getElementById('dataBody');
+    const recordCount = document.getElementById('recordCount');
+    const verifyBtn = document.getElementById('verifyBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressFill = document.getElementById('progressFill');
+    const progressLabel = document.getElementById('progressLabel');
+    const countVerified = document.getElementById('countVerified');
+    const countFailed = document.getElementById('countFailed');
+    const countPending = document.getElementById('countPending');
+    const summaryCard = document.getElementById('summaryCard');
+    const statTotal = document.getElementById('statTotal');
+    const statVerified = document.getElementById('statVerified');
+    const statFailed = document.getElementById('statFailed');
+    const statRate = document.getElementById('statRate');
+    const summaryTime = document.getElementById('summaryTime');
+    const toast = document.getElementById('toast');
+
+    let records = [];
+    let isVerifying = false;
+    let toastTimer = null;
+
+    function showToast(msg, type = 'info') {
+        toast.textContent = msg;
+        toast.className = 'toast';
+        if (type === 'success') toast.classList.add('success');
+        if (type === 'error') toast.classList.add('error');
+        clearTimeout(toastTimer);
+        void toast.offsetWidth;
+        toast.classList.add('show');
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 4000);
+    }
+
+    function formatSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    function parseExcelFile(arrayBuffer) {
+        try {
+            const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const json = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+            return json;
+        } catch (e) { return null; }
+    }
+
+    function findColumns(row) {
+        const keys = Object.keys(row);
+        let nameCol = null, accCol = null, bankCol = null;
+        const namePatterns = ['name','fullname','account name','beneficiary','customer name'];
+        const accPatterns = ['account','accountnumber','acc_no','accno','account no','account number'];
+        const bankPatterns = ['bank','bankcode','sortcode','bank code','sort code','bank_code'];
+        for (const k of keys) {
+            const lower = k.toLowerCase().trim();
+            if (!nameCol && namePatterns.some(p => lower.includes(p))) nameCol = k;
+            if (!accCol && accPatterns.some(p => lower.includes(p))) accCol = k;
+            if (!bankCol && bankPatterns.some(p => lower.includes(p))) bankCol = k;
+        }
+        if (!nameCol && keys.length >= 1) nameCol = keys[0];
+        if (!accCol && keys.length >= 2) accCol = keys[1];
+        if (!bankCol && keys.length >= 3) bankCol = keys[2];
+        return { nameCol, accCol, bankCol };
+    }
+
+    function cleanAccountNumber(val) {
+        const s = String(val).replace(/\s/g, '').replace(/-/g, '');
+        return s.slice(0, 10);
+    }
+    function cleanBankCode(val) {
+        const s = String(val).replace(/\s/g, '').replace(/-/g, '');
+        return s.slice(0, 6);
+    }
+
+    function handleFile(file) {
+        if (!file) return;
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (!['xlsx','xls','csv'].includes(ext)) {
+            showToast('Please upload an Excel or CSV file.', 'error');
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const json = parseExcelFile(data);
+                if (!json || json.length === 0) { showToast('No data found.', 'error'); return; }
+                const sample = json[0];
+                const { nameCol, accCol, bankCol } = findColumns(sample);
+                if (!nameCol || !accCol) {
+                    showToast('Could not find "Name" and "Account Number" columns.', 'error');
+                    return;
+                }
+                const newRecords = [];
+                for (const row of json) {
+                    const name = String(row[nameCol] || '').trim();
+                    const accountNumber = cleanAccountNumber(row[accCol] || '');
+                    const bankCode = bankCol ? cleanBankCode(row[bankCol] || '') : '';
+                    if (name && accountNumber) {
+                        newRecords.push({
+                            name, accountNumber,
+                            bankCode: bankCode || '—',
+                            status: 'pending',
+                            verifiedName: '',
+                            message: 'Pending verification'
+                        });
+                    }
+                }
+                if (newRecords.length === 0) { showToast('No valid records found.', 'error'); return; }
+                if (newRecords.length > 500) { showToast(`Maximum 500 records.`, 'error'); return; }
+                records = newRecords;
+                renderTable();
+                showToast(`Loaded ${records.length} records.`, 'success');
+                dataCard.style.display = 'block';
+                summaryCard.style.display = 'none';
+                exportBtn.disabled = true;
+                fileInfo.style.display = 'flex';
+                fileName.textContent = file.name;
+                fileSize.textContent = formatSize(file.size);
+                resetProgress();
+            } catch (err) {
+                showToast('Error reading file: ' + err.message, 'error');
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function renderTable() {
+        if (records.length === 0) {
+            dataBody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--gray-400);">No records</td></tr>`;
+            recordCount.textContent = '0 records';
+            return;
+        }
+        let html = '';
+        for (let i = 0; i < records.length; i++) {
+            const r = records[i];
+            const statusMap = { pending:'⏳ Pending', processing:'🔄 Processing...', verified:'✅ Verified', failed:'❌ Failed' };
+            const statusClass = r.status === 'verified' ? 'verified' : r.status === 'failed' ? 'failed' : r.status === 'processing' ? 'processing' : 'pending';
+            const displayName = r.verifiedName || '';
+            const nameMatch = r.status === 'verified' && r.verifiedName && r.verifiedName.toLowerCase() === r.name.toLowerCase();
+            html += `<tr>
+                <td>${i+1}</td>
+                <td><span class="account-name">${escapeHtml(r.name)}</span></td>
+                <td><span class="account-number">${escapeHtml(r.accountNumber)}</span></td>
+                <td><span class="bank-code">${escapeHtml(r.bankCode)}</span></td>
+                <td><span class="status-badge ${statusClass}">${statusMap[r.status] || '⏳ Pending'}</span></td>
+                <td>${displayName ? (nameMatch ? '<span class="name-match">✓ ' : '<span class="name-mismatch">⚠ ') + escapeHtml(displayName) + '</span>' : '—'}
+                ${r.message && r.status !== 'pending' ? `<div style="font-size:11px;color:var(--gray-400);margin-top:2px;">${escapeHtml(r.message)}</div>` : ''}</td>
+            </tr>`;
+        }
+        dataBody.innerHTML = html;
+        recordCount.textContent = records.length + ' records';
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    function resetProgress() {
+        progressWrap.style.display = 'none';
+        progressFill.style.width = '0%';
+        progressLabel.textContent = 'Ready';
+        countVerified.textContent = '0';
+        countFailed.textContent = '0';
+        countPending.textContent = records.length;
+        verifyBtn.disabled = false;
+        isVerifying = false;
+    }
+
+    async function startVerification() {
+        if (isVerifying) return;
+        if (records.length === 0) { showToast('No records to verify.', 'error'); return; }
+        const pending = records.filter(r => r.status === 'pending' || r.status === 'processing');
+        if (pending.length === 0) { showToast('All records already verified.', 'info'); return; }
+
+        isVerifying = true;
+        verifyBtn.disabled = true;
+        exportBtn.disabled = true;
+        progressWrap.style.display = 'block';
+        summaryCard.style.display = 'none';
+
+        for (const r of records) {
+            if (r.status === 'pending' || r.status === 'processing') {
+                r.status = 'processing';
+                r.verifiedName = '';
+                r.message = 'Verifying...';
+            }
+        }
+        renderTable();
+
+        const total = records.length;
+        let completed = 0, verifiedCount = 0, failedCount = 0;
+        const startTime = Date.now();
+
+        try {
+            const payload = records.map(r => ({ accountNumber: r.accountNumber, bankCode: r.bankCode === '—' ? '' : r.bankCode }));
+            const response = await fetch(`${BACKEND_URL}/api/verify`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ records: payload }),
+            });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Backend error');
+            }
+            const result = await response.json();
+            const results = result.results;
+            if (!Array.isArray(results) || results.length !== records.length) {
+                throw new Error('Unexpected response from backend');
+            }
+            for (let i = 0; i < records.length; i++) {
+                const r = records[i];
+                const res = results[i];
+                if (res) {
+                    r.status = res.status;
+                    r.verifiedName = res.verifiedName || '';
+                    r.message = res.message || '';
+                    if (res.status === 'verified') verifiedCount++;
+                    else if (res.status === 'failed') failedCount++;
+                } else {
+                    r.status = 'failed';
+                    r.message = 'No result from backend';
+                    failedCount++;
+                }
+                completed++;
+                updateProgress(completed, total);
+                countVerified.textContent = verifiedCount;
+                countFailed.textContent = failedCount;
+                countPending.textContent = total - completed;
+                if (completed % 3 === 0 || completed === total) renderTable();
+            }
+            renderTable();
+            const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+            summaryCard.style.display = 'block';
+            statTotal.textContent = total;
+            statVerified.textContent = verifiedCount;
+            statFailed.textContent = failedCount;
+            statRate.textContent = total > 0 ? Math.round((verifiedCount / total) * 100) + '%' : '0%';
+            summaryTime.textContent = `⏱ ${elapsed}s`;
+            progressLabel.textContent = `✅ Done! ${verifiedCount} verified, ${failedCount} failed`;
+            exportBtn.disabled = false;
+            if (verifiedCount === total) showToast(`🎉 All ${total} accounts verified!`, 'success');
+            else if (verifiedCount > 0) showToast(`✅ ${verifiedCount} verified, ${failedCount} failed.`, 'info');
+            else showToast(`❌ All ${total} accounts failed.`, 'error');
+        } catch (error) {
+            showToast('Error: ' + error.message, 'error');
+            for (const r of records) {
+                if (r.status === 'processing') {
+                    r.status = 'pending';
+                    r.message = 'Verification failed due to server error';
+                }
+            }
+            renderTable();
+        } finally {
+            isVerifying = false;
+            verifyBtn.disabled = false;
+        }
+    }
+
+    function updateProgress(completed, total) {
+        const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+        progressFill.style.width = pct + '%';
+        progressLabel.textContent = `Verifying ${completed}/${total} ...`;
+    }
+
+    function exportResults() {
+        if (records.length === 0) { showToast('No data to export.', 'error'); return; }
+        const data = records.map((r,i) => ({
+            'S/N': i+1,
+            'Name': r.name,
+            'Account Number': r.accountNumber,
+            'Bank Code': r.bankCode,
+            'Status': r.status === 'verified' ? 'Verified' : r.status === 'failed' ? 'Failed' : 'Pending',
+            'Verified Name': r.verifiedName || '',
+            'Message': r.message || '',
+        }));
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, 'Verification Results');
+        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([wbout], { type: 'application/octet-stream' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `verify_ng_results_${new Date().toISOString().slice(0,10)}.xlsx`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+        showToast('Results exported!', 'success');
+    }
+
+    function clearAll() {
+        if (isVerifying) return;
+        records = [];
+        dataBody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--gray-400);">No records</td></tr>`;
+        recordCount.textContent = '0 records';
+        dataCard.style.display = 'none';
+        summaryCard.style.display = 'none';
+        fileInfo.style.display = 'none';
+        fileInput.value = '';
+        progressWrap.style.display = 'none';
+        exportBtn.disabled = true;
+        verifyBtn.disabled = false;
+        showToast('Cleared all data.', 'info');
+    }
+
+    fileInput.addEventListener('change', function(e) {
+        if (this.files && this.files[0]) handleFile(this.files[0]);
+    });
+    dropZone.addEventListener('dragover', function(e) { e.preventDefault(); this.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', function(e) { e.preventDefault(); this.classList.remove('dragover'); });
+    dropZone.addEventListener('drop', function(e) {
+        e.preventDefault(); this.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files && files[0]) {
+            handleFile(files[0]);
+            const dt = new DataTransfer();
+            dt.items.add(files[0]);
+            fileInput.files = dt.files;
+        }
+    });
+    removeFile.addEventListener('click', function() {
+        fileInput.value = '';
+        fileInfo.style.display = 'none';
+        showToast('File removed.', 'info');
+    });
+    verifyBtn.addEventListener('click', startVerification);
+    exportBtn.addEventListener('click', exportResults);
+    clearBtn.addEventListener('click', clearAll);
+    document.addEventListener('dragover', function(e) { e.preventDefault(); });
+    document.addEventListener('drop', function(e) { e.preventDefault(); });
+    document.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            if (!verifyBtn.disabled) startVerification();
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
+            if (!exportBtn.disabled) exportResults();
+        }
+    });
+
+    renderTable();
+    progressWrap.style.display = 'none';
+    console.log('🇳🇬 verify.ng ready');
+})();
+</script>
+</body>
+</html>
